@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 410" font-family="-apple-system,system-ui,'Segoe UI','Malgun Gothic','Apple SD Gothic Neo',sans-serif" role="img" aria-labelledby="tcf">
+  <title id="tcf">entry_copy_object(): 검증 대상과 생성 대상의 불일치</title>
+  <defs>
+    <marker id="acf" markerWidth="9" markerHeight="9" refX="7.5" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#536B81"/>
+    </marker>
+    <marker id="acfr" markerWidth="9" markerHeight="9" refX="7.5" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#C0392B"/>
+    </marker>
+  </defs>
+  <rect x="2" y="2" width="876" height="406" rx="12" fill="#ffffff" stroke="#d7dce3"/>
+  <text x="440" y="32" text-anchor="middle" fill="#24324a" font-size="18" font-weight="700">entry_copy_object(): 검증 대상과 생성 대상의 불일치</text>
+
+  <!-- source object -->
+  <rect x="30" y="66" width="280" height="74" rx="8" fill="#EEF5FD" stroke="#7CA9DF" stroke-width="1.3"/>
+  <text x="170" y="88" text-anchor="middle" fill="#243448" font-size="14" font-weight="700" font-family="Consolas,Menlo,monospace">obj-&gt;attributes</text>
+  <text x="170" y="107" text-anchor="middle" fill="#4a6a93" font-size="12">원본 객체 (SO가 프로비저닝)</text>
+  <text x="170" y="128" text-anchor="middle" fill="#B03A2E" font-size="12.5" font-weight="700" font-family="Consolas,Menlo,monospace">CKA_TRUSTED = TRUE</text>
+  <rect x="30" y="148" width="280" height="28" rx="14" fill="#EDF8F1" stroke="#86C3A4"/>
+  <text x="170" y="167" text-anchor="middle" fill="#176B49" font-size="12">✓ 원본 접근 권한 · CKA_COPYABLE 검사</text>
+
+  <!-- template -->
+  <rect x="30" y="236" width="280" height="74" rx="8" fill="#EEF5FD" stroke="#7CA9DF" stroke-width="1.3"/>
+  <text x="170" y="258" text-anchor="middle" fill="#243448" font-size="14" font-weight="700" font-family="Consolas,Menlo,monospace">head</text>
+  <text x="170" y="277" text-anchor="middle" fill="#4a6a93" font-size="12">호출자 템플릿 (non-SO 세션)</text>
+  <text x="170" y="298" text-anchor="middle" fill="#4a5a70" font-size="12" font-family="Consolas,Menlo,monospace">{ CKA_LABEL = "x" }</text>
+  <rect x="30" y="318" width="280" height="28" rx="14" fill="#EDF8F1" stroke="#86C3A4"/>
+  <text x="170" y="337" text-anchor="middle" fill="#176B49" font-size="11.5" font-family="Consolas,Menlo,monospace">✓ check_attrs_against_modification()</text>
+  <text x="170" y="364" text-anchor="middle" fill="#7a8798" font-size="11.5">템플릿에 있는 속성만 순회 → CKA_TRUSTED 미검사</text>
+
+  <!-- head_new -->
+  <rect x="380" y="152" width="250" height="100" rx="8" fill="#FFF6F5" stroke="#E08A8A" stroke-width="1.6"/>
+  <text x="505" y="176" text-anchor="middle" fill="#243448" font-size="14" font-weight="700" font-family="Consolas,Menlo,monospace">head_new</text>
+  <text x="505" y="196" text-anchor="middle" fill="#5d6b7c" font-size="12">원본 속성 전체 + 템플릿 덮어쓰기</text>
+  <text x="505" y="220" text-anchor="middle" fill="#B03A2E" font-size="12.5" font-weight="700" font-family="Consolas,Menlo,monospace">CKA_TRUSTED = TRUE</text>
+  <text x="505" y="238" text-anchor="middle" fill="#B03A2E" font-size="11.5">(원본에서 상속)</text>
+
+  <!-- arrows into head_new -->
+  <path d="M310,103 C350,103 345,175 378,178" fill="none" stroke="#536B81" stroke-width="1.5" marker-end="url(#acf)"/>
+  <text x="352" y="96" fill="#536B81" font-size="11.5" font-family="Consolas,Menlo,monospace">① TEE_MemMove</text>
+  <path d="M310,273 C350,273 345,228 378,226" fill="none" stroke="#536B81" stroke-width="1.5" marker-end="url(#acf)"/>
+  <text x="318" y="300" fill="#536B81" font-size="11.5" font-family="Consolas,Menlo,monospace">② modify_attributes_list</text>
+
+  <!-- create_object -->
+  <rect x="710" y="167" width="150" height="70" rx="8" fill="#F4F6F9" stroke="#9AA8B8" stroke-width="1.3"/>
+  <text x="785" y="197" text-anchor="middle" fill="#243448" font-size="13.5" font-weight="700" font-family="Consolas,Menlo,monospace">create_object()</text>
+  <text x="785" y="217" text-anchor="middle" fill="#5d6b7c" font-size="12">속성 검사 없음</text>
+  <line x1="630" y1="202" x2="708" y2="202" stroke="#C0392B" stroke-width="1.8" marker-end="url(#acfr)"/>
+  <text x="669" y="194" text-anchor="middle" fill="#B03A2E" font-size="11.5">③</text>
+
+  <!-- missing check callout -->
+  <line x1="669" y1="206" x2="669" y2="282" stroke="#C0392B" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <rect x="520" y="282" width="340" height="56" rx="8" fill="#FDECEC" stroke="#E08A8A"/>
+  <text x="690" y="304" text-anchor="middle" fill="#B03A2E" font-size="12.5" font-weight="700" font-family="Consolas,Menlo,monospace">✗ check_created_attrs_against_token(head_new)</text>
+  <text x="690" y="325" text-anchor="middle" fill="#8a3a32" font-size="12">취약 버전: 없음 → 4.12.0 패치에서 이 지점에 추가</text>
+</svg>

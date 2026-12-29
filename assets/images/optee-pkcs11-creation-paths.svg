@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 400" font-family="-apple-system,system-ui,'Segoe UI','Malgun Gothic','Apple SD Gothic Neo',sans-serif" role="img" aria-labelledby="tpc">
+  <title id="tpc">PKCS#11 TA 객체 생성 경로별 권한 검사</title>
+  <defs>
+    <marker id="apc" markerWidth="9" markerHeight="9" refX="7.5" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#536B81"/>
+    </marker>
+  </defs>
+  <rect x="2" y="2" width="876" height="396" rx="12" fill="#ffffff" stroke="#d7dce3"/>
+  <text x="440" y="32" text-anchor="middle" fill="#24324a" font-size="18" font-weight="700">PKCS#11 TA 객체 생성 경로별 권한 검사</text>
+
+  <!-- column headers -->
+  <text x="140" y="74" text-anchor="middle" fill="#4a5a70" font-size="13" font-weight="700">진입점 (handler)</text>
+  <text x="375" y="66" text-anchor="middle" fill="#4a5a70" font-size="12" font-family="Consolas,Menlo,monospace">check_created_attrs_</text>
+  <text x="375" y="82" text-anchor="middle" fill="#4a5a70" font-size="12" font-family="Consolas,Menlo,monospace">against_token()</text>
+  <text x="565" y="66" text-anchor="middle" fill="#4a5a70" font-size="12" font-family="Consolas,Menlo,monospace">check_access_attrs_</text>
+  <text x="565" y="82" text-anchor="middle" fill="#4a5a70" font-size="12" font-family="Consolas,Menlo,monospace">against_token()</text>
+  <text x="375" y="98" text-anchor="middle" fill="#7a8798" font-size="11">CKA_TRUSTED(SO) · CKA_TOKEN(R/W)</text>
+  <text x="565" y="98" text-anchor="middle" fill="#7a8798" font-size="11">CKA_PRIVATE(User 로그인)</text>
+
+  <!-- row 1 -->
+  <rect x="30" y="112" width="220" height="40" rx="6" fill="#EEF5FD" stroke="#7CA9DF"/>
+  <text x="140" y="129" text-anchor="middle" fill="#243448" font-size="13" font-weight="600">C_CreateObject</text>
+  <text x="140" y="145" text-anchor="middle" fill="#4a6a93" font-size="11" font-family="Consolas,Menlo,monospace">entry_create_object()</text>
+  <rect x="290" y="117" width="170" height="30" rx="15" fill="#EDF8F1" stroke="#86C3A4"/>
+  <text x="375" y="137" text-anchor="middle" fill="#176B49" font-size="13">✓ 호출</text>
+  <rect x="480" y="117" width="170" height="30" rx="15" fill="#EDF8F1" stroke="#86C3A4"/>
+  <text x="565" y="137" text-anchor="middle" fill="#176B49" font-size="13">✓ 호출</text>
+  <line x1="652" y1="132" x2="698" y2="132" stroke="#536B81" stroke-width="1.5" marker-end="url(#apc)"/>
+
+  <!-- row 2 -->
+  <rect x="30" y="164" width="220" height="40" rx="6" fill="#EEF5FD" stroke="#7CA9DF"/>
+  <text x="140" y="181" text-anchor="middle" fill="#243448" font-size="13" font-weight="600">C_GenerateKeyPair</text>
+  <text x="140" y="197" text-anchor="middle" fill="#4a6a93" font-size="11" font-family="Consolas,Menlo,monospace">entry_generate_key_pair()</text>
+  <rect x="290" y="169" width="170" height="30" rx="15" fill="#EDF8F1" stroke="#86C3A4"/>
+  <text x="375" y="189" text-anchor="middle" fill="#176B49" font-size="13">✓ 호출 (pub/priv)</text>
+  <rect x="480" y="169" width="170" height="30" rx="15" fill="#EDF8F1" stroke="#86C3A4"/>
+  <text x="565" y="189" text-anchor="middle" fill="#176B49" font-size="13">✓ 호출 (pub/priv)</text>
+  <line x1="652" y1="184" x2="698" y2="184" stroke="#536B81" stroke-width="1.5" marker-end="url(#apc)"/>
+
+  <!-- row 3 -->
+  <rect x="30" y="216" width="220" height="40" rx="6" fill="#EEF5FD" stroke="#7CA9DF"/>
+  <text x="140" y="233" text-anchor="middle" fill="#243448" font-size="13" font-weight="600">C_DeriveKey / C_UnwrapKey</text>
+  <text x="140" y="249" text-anchor="middle" fill="#4a6a93" font-size="11" font-family="Consolas,Menlo,monospace">entry_processing_key()</text>
+  <rect x="290" y="221" width="170" height="30" rx="15" fill="#EDF8F1" stroke="#86C3A4"/>
+  <text x="375" y="241" text-anchor="middle" fill="#176B49" font-size="13">✓ 호출</text>
+  <rect x="480" y="221" width="170" height="30" rx="15" fill="#EDF8F1" stroke="#86C3A4"/>
+  <text x="565" y="241" text-anchor="middle" fill="#176B49" font-size="13">✓ 호출</text>
+  <line x1="652" y1="236" x2="698" y2="236" stroke="#536B81" stroke-width="1.5" marker-end="url(#apc)"/>
+
+  <!-- row 4: copy -->
+  <rect x="30" y="268" width="220" height="40" rx="6" fill="#EEF5FD" stroke="#7CA9DF"/>
+  <text x="140" y="285" text-anchor="middle" fill="#243448" font-size="13" font-weight="600">C_CopyObject</text>
+  <text x="140" y="301" text-anchor="middle" fill="#4a6a93" font-size="11" font-family="Consolas,Menlo,monospace">entry_copy_object()</text>
+  <rect x="290" y="273" width="170" height="30" rx="15" fill="#FDECEC" stroke="#E08A8A"/>
+  <text x="375" y="293" text-anchor="middle" fill="#B03A2E" font-size="13" font-weight="700">✗ 누락 (GHSA-r36p)</text>
+  <rect x="480" y="273" width="170" height="30" rx="15" fill="#EDF8F1" stroke="#86C3A4"/>
+  <text x="565" y="293" text-anchor="middle" fill="#176B49" font-size="13">✓ 원본 객체 대상</text>
+  <line x1="652" y1="288" x2="698" y2="288" stroke="#536B81" stroke-width="1.5" marker-end="url(#apc)"/>
+
+  <!-- row 5: generate secret -->
+  <rect x="30" y="320" width="220" height="40" rx="6" fill="#FFF6F5" stroke="#E08A8A" stroke-width="1.6"/>
+  <text x="140" y="337" text-anchor="middle" fill="#243448" font-size="13" font-weight="700">C_GenerateKey</text>
+  <text x="140" y="353" text-anchor="middle" fill="#B03A2E" font-size="11" font-family="Consolas,Menlo,monospace">entry_generate_secret()</text>
+  <rect x="290" y="325" width="170" height="30" rx="15" fill="#EDF8F1" stroke="#86C3A4"/>
+  <text x="375" y="345" text-anchor="middle" fill="#176B49" font-size="13">✓ 호출</text>
+  <rect x="480" y="325" width="170" height="30" rx="15" fill="#FDECEC" stroke="#E08A8A"/>
+  <text x="565" y="345" text-anchor="middle" fill="#B03A2E" font-size="13" font-weight="700">✗ 누락 (GHSA-j8x4)</text>
+  <line x1="652" y1="340" x2="698" y2="340" stroke="#536B81" stroke-width="1.5" marker-end="url(#apc)"/>
+
+  <!-- create_object sink -->
+  <rect x="700" y="112" width="150" height="248" rx="8" fill="#F4F6F9" stroke="#9AA8B8" stroke-width="1.3"/>
+  <text x="775" y="214" text-anchor="middle" fill="#243448" font-size="14" font-weight="700" font-family="Consolas,Menlo,monospace">create_object()</text>
+  <text x="775" y="238" text-anchor="middle" fill="#5d6b7c" font-size="12">속성 검사 없음</text>
+  <text x="775" y="262" text-anchor="middle" fill="#8a96a5" font-size="10.5" font-style="italic">"We do not check</text>
+  <text x="775" y="276" text-anchor="middle" fill="#8a96a5" font-size="10.5" font-style="italic">the key attributes"</text>
+</svg>

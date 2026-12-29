@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 390" font-family="-apple-system,system-ui,'Segoe UI','Malgun Gothic','Apple SD Gothic Neo',sans-serif" role="img" aria-labelledby="tvc">
+  <title id="tvc">virt_next_guest() skip 루프의 두 가지 실패</title>
+  <defs>
+    <marker id="avc" markerWidth="9" markerHeight="9" refX="7.5" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#536B81"/>
+    </marker>
+    <marker id="avcr" markerWidth="9" markerHeight="9" refX="7.5" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#C0392B"/>
+    </marker>
+  </defs>
+  <rect x="2" y="2" width="876" height="386" rx="12" fill="#ffffff" stroke="#d7dce3"/>
+  <text x="440" y="32" text-anchor="middle" fill="#24324a" font-size="18" font-weight="700">virt_next_guest() skip 루프의 두 가지 실패</text>
+
+  <!-- Case A panel -->
+  <rect x="20" y="52" width="410" height="320" rx="10" fill="#F6F8FA" stroke="#dde3ea"/>
+  <text x="225" y="78" text-anchor="middle" fill="#24324a" font-size="14.5" font-weight="700">Case A — prtn == NULL</text>
+
+  <text x="52" y="108" fill="#7a8798" font-size="11" font-family="Consolas,Menlo,monospace">LIST_FIRST</text>
+  <rect x="45" y="116" width="110" height="46" rx="6" fill="#FDECEC" stroke="#E08A8A" stroke-width="1.5"/>
+  <text x="100" y="136" text-anchor="middle" fill="#243448" font-size="13" font-weight="700">G1</text>
+  <text x="100" y="153" text-anchor="middle" fill="#B03A2E" font-size="11">shutting_down</text>
+  <line x1="155" y1="139" x2="193" y2="139" stroke="#536B81" stroke-width="1.5" marker-end="url(#avc)"/>
+  <rect x="195" y="116" width="110" height="46" rx="6" fill="#ffffff" stroke="#9AA8B8"/>
+  <text x="250" y="144" text-anchor="middle" fill="#243448" font-size="13" font-weight="700">G2</text>
+  <line x1="305" y1="139" x2="343" y2="139" stroke="#536B81" stroke-width="1.5" marker-end="url(#avc)"/>
+  <text x="372" y="144" text-anchor="middle" fill="#7a8798" font-size="12.5" font-family="Consolas,Menlo,monospace">NULL</text>
+
+  <text x="40" y="196" fill="#24324a" font-size="12.5" font-family="Consolas,Menlo,monospace">ret = LIST_FIRST(&amp;prtn_list);  // G1</text>
+  <text x="40" y="220" fill="#24324a" font-size="12.5" font-family="Consolas,Menlo,monospace">while (ret-&gt;shutting_down)</text>
+  <text x="40" y="244" fill="#B03A2E" font-size="12.5" font-weight="700" font-family="Consolas,Menlo,monospace">    ret = LIST_NEXT(NULL, link);</text>
+  <text x="40" y="268" fill="#5d6b7c" font-size="12.5" font-family="Consolas,Menlo,monospace">  = *(NULL + offsetof(link)) = *(0x0)</text>
+
+  <rect x="45" y="294" width="360" height="56" rx="8" fill="#FDECEC" stroke="#E08A8A"/>
+  <text x="225" y="318" text-anchor="middle" fill="#B03A2E" font-size="13.5" font-weight="700">S-EL1 data abort → core panic</text>
+  <text x="225" y="338" text-anchor="middle" fill="#8a3a32" font-size="11.5">CWE-476 NULL Pointer Dereference</text>
+
+  <!-- Case B panel -->
+  <rect x="450" y="52" width="410" height="320" rx="10" fill="#F6F8FA" stroke="#dde3ea"/>
+  <text x="655" y="78" text-anchor="middle" fill="#24324a" font-size="14.5" font-weight="700">Case B — prtn == G1</text>
+
+  <text x="490" y="108" fill="#7a8798" font-size="11" font-family="Consolas,Menlo,monospace">prtn</text>
+  <rect x="470" y="116" width="100" height="46" rx="6" fill="#EEF5FD" stroke="#7CA9DF"/>
+  <text x="520" y="144" text-anchor="middle" fill="#243448" font-size="13" font-weight="700">G1</text>
+  <line x1="570" y1="139" x2="603" y2="139" stroke="#536B81" stroke-width="1.5" marker-end="url(#avc)"/>
+  <rect x="605" y="116" width="110" height="46" rx="6" fill="#FDECEC" stroke="#E08A8A" stroke-width="1.5"/>
+  <text x="660" y="136" text-anchor="middle" fill="#243448" font-size="13" font-weight="700">G2</text>
+  <text x="660" y="153" text-anchor="middle" fill="#B03A2E" font-size="11">shutting_down</text>
+  <line x1="715" y1="139" x2="748" y2="139" stroke="#b8c1cc" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#avc)"/>
+  <rect x="750" y="116" width="90" height="46" rx="6" fill="#ffffff" stroke="#c9d1db" stroke-dasharray="4 3"/>
+  <text x="795" y="136" text-anchor="middle" fill="#9aa5b2" font-size="13" font-weight="700">G3</text>
+  <text x="795" y="153" text-anchor="middle" fill="#9aa5b2" font-size="10.5">도달 불가</text>
+  <!-- loop arrow G1 -> G2 repeatedly -->
+  <path d="M520,116 C520,94 660,94 660,113" fill="none" stroke="#C0392B" stroke-width="1.6" marker-end="url(#avcr)"/>
+  <text x="590" y="181" text-anchor="middle" fill="#B03A2E" font-size="11" font-family="Consolas,Menlo,monospace">↺ LIST_NEXT(prtn) — 항상 G2</text>
+
+  <text x="470" y="196" fill="#24324a" font-size="12.5" font-family="Consolas,Menlo,monospace">ret = LIST_NEXT(G1, link);   // G2</text>
+  <text x="470" y="220" fill="#24324a" font-size="12.5" font-family="Consolas,Menlo,monospace">while (ret-&gt;shutting_down)</text>
+  <text x="470" y="244" fill="#B03A2E" font-size="12.5" font-weight="700" font-family="Consolas,Menlo,monospace">    ret = LIST_NEXT(G1, link);</text>
+  <text x="470" y="268" fill="#5d6b7c" font-size="12.5" font-family="Consolas,Menlo,monospace">  // 매 반복 G2 → 조건 영원히 참</text>
+
+  <rect x="475" y="294" width="360" height="56" rx="8" fill="#FDECEC" stroke="#E08A8A"/>
+  <text x="655" y="318" text-anchor="middle" fill="#B03A2E" font-size="13.5" font-weight="700">prtn_list_lock 보유 + 예외 마스킹 무한 루프</text>
+  <text x="655" y="338" text-anchor="middle" fill="#8a3a32" font-size="11.5">CWE-835 → 락을 기다리는 모든 CPU 정지</text>
+</svg>
