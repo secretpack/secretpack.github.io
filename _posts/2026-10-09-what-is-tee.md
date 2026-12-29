@@ -1,5 +1,5 @@
 ---
-title: "TEE란 무엇인가: 신뢰 실행 환경과 ARM TrustZone"
+title: "Trust Execution Environment"
 excerpt: "TEE가 무엇이고 왜 필요한지, 그리고 ARM TrustZone 위에서 Normal World와 Secure World가 어떻게 분리되고 상호작용하는지 정리한다."
 date: 2026-10-09
 categories:
