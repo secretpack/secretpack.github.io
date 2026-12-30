@@ -11,18 +11,9 @@ toc_label: "목차"
 toc_sticky: true
 ---
 
-OP-TEE PKCS#11 TA의 객체 복사 경로에서 access control 불일치로 Security Officer(SO)의 권한 경계가 깨지는 취약점을 확인했다. `C_CopyObject`를 처리하는 `entry_copy_object()`는 caller가 넘긴 template에 대해서만 attribute modification check를 수행한다. 원본 객체에서 상속된 속성을 포함한 **최종 객체**에는 creation authorization을 적용하지 않는다. 그 결과 non-SO 클라이언트가 SO 전용 속성인 `CKA_TRUSTED=TRUE`를 가진 객체를 얻을 수 있고, 이 속성에 의존하는 `CKA_WRAP_WITH_TRUSTED` 정책도 영향을 받는다.
-
-이 취약점은 OP-TEE 4.12.0에서 수정되었다. 이 글은 시리즈의 두 번째 글이다.
-
-1. [PKCS#11 `C_GenerateKey` Login Check Bypass]({% post_url 2026-12-30-optee-vuln-pkcs11-generatekey %})
-2. **PKCS#11 `C_CopyObject` CKA_TRUSTED SO-only Check Bypass (this article)**
-3. [`virt_next_guest()` Iterator Bug Secure World DoS]({% post_url 2026-12-30-optee-vuln-virt-next-guest %})
-
-> 코드는 제보 시점의 `optee_os` master(`995fe5808`, 2026-08-20) 기준이다.
-
 ## 1. Vulnerability Overview
 
+<div align="center" markdown="1">
 | Item | Description |
 |---|---|
 | Advisory | [GHSA-r36p-794x-62m8](https://github.com/OP-TEE/optee_os/security/advisories/GHSA-r36p-794x-62m8) |
@@ -31,6 +22,7 @@ OP-TEE PKCS#11 TA의 객체 복사 경로에서 access control 불일치로 Secu
 | CWE | CWE-269 Improper Privilege Management, CWE-284 Improper Access Control |
 | CVSS v3.1 | 4.4 Medium — `AV:L/AC:L/PR:L/UI:N/S:U/C:L/I:L/A:N` |
 | Affected / Fixed | 3.13.0 – 4.11.x / 4.12.0 |
+</div>
 
 ## 2. Technical Background
 
@@ -49,13 +41,13 @@ PKCS#11은 `CKA_TRUSTED=TRUE`를 설정할 수 있는 주체를 SO 또는 token 
 ```
 *Listing 1. Trusted wrapping key validation.*
 
-`entry_wrap_key()`는 wrapping key의 `CKA_TRUSTED` **값만** 본다. 그 값을 누가 설정했는지는 확인하지 않는다. 이 검사는 다음 invariant가 모든 생성·변경 경로에서 유지된다는 전제 위에서만 안전하다.
+`entry_wrap_key()`는 wrapping key의 `CKA_TRUSTED` **값만** 본다. 그 값을 누가 설정했는지는 확인하지 않는다. 이 체커는 다음 invariant가 모든 생성·변경 경로에서 유지된다는 전제 위에서만 안전하다.
 
 > **Invariant.** `CKA_TRUSTED=TRUE`인 객체는 SO session에서만 생성되거나 설정된다.
 
 ### 2.2. Creation Authorization vs. Modification Check
 
-PKCS#11 TA에는 이 invariant를 지키는 검사가 두 종류 있다.
+PKCS#11 TA에는 이 invariant를 지키는 두 개의 체커가 있다. 
 
 ```c
 /* ta/pkcs11/src/pkcs11_attributes.c */
@@ -88,13 +80,16 @@ enum pkcs11_rc check_created_attrs_against_token(struct pkcs11_session *session,
 ```
 *Listing 3. Modification check — validates each attribute the caller asks to change.*
 
-두 검사는 서로 다른 질문에 답한다. Listing 2는 "이 **최종 상태**의 객체를 이 session이 만들어도 되는가"를 묻는다. Listing 3은 "이 **속성**을 이 session이 바꿔도 되는가"를 묻는다. 속성을 바꾸지 않고 **물려받는** 경로에서는 두 질문의 답이 달라질 수 있다.
+Listing 2는 **최종 상태**의 객체를 현재 session에서 생성 가능한지 확인하며, Listing 3은 **속성** 값에 대한 현재 세션의 수정 권한 여부를 확인한다.
 
 ## 3. Root Cause Analysis
 
 ### 3.1. Copy Path Data Flow
 
-`C_CreateObject`, `C_GenerateKey`, `C_GenerateKeyPair`, `C_DeriveKey`/`C_UnwrapKey`는 모두 `create_object()` 직전에 Listing 2를 최종 속성 집합에 적용한다. `C_CopyObject`만 예외다([앞 글]({% post_url 2026-12-30-optee-vuln-pkcs11-generatekey %})의 Figure 1 참고). 복사 경로의 데이터 흐름은 Figure 1과 같다.
+`C_CreateObject`, `C_GenerateKey`, `C_GenerateKeyPair`, `C_DeriveKey`, `C_UnwrapKey`는 모두 `create_object()` 직전에 Listing 2를 최종 속성 집합에 적용한다. 
+> 단 `C_CopyObject`만 예외 ([PKCS#11 C_CopyObject CKA TRUSTED SO-only Check Bypass]({% post_url 2026-12-30-optee-vuln-pkcs11-generatekey %}) 포스팅의 Figure 1 참고)  
+
+복사 경로의 데이터 흐름은 Figure 1과 같다.
 
 ![entry_copy_object()의 데이터 흐름 — 원본 객체와 템플릿은 각각 검사되지만, 원본 속성을 상속한 head_new에는 check_created_attrs_against_token()이 적용되지 않은 채 create_object()로 전달된다](/assets/images/optee-pkcs11-copyobject-flow.svg){: .align-center .diagram}
 *Figure 1. Validated attribute sets vs. the attribute set used to create the object.*
@@ -159,16 +154,18 @@ enum pkcs11_rc check_created_attrs_against_token(struct pkcs11_session *session,
 ```
 *Listing 5. The modification check iterates only over the caller template.*
 
-따라서 결과는 template에 `CKA_TRUSTED`를 넣었는지에 따라 갈린다.
+따라서 결과는 template에 `CKA_TRUSTED`를 넣었는지에 따라 나뉜다.
 
+<div align="center" markdown="1">
 | Caller template | Modification check | `head_new` | Result |
 |---|---|---|---|
 | `{ CKA_TRUSTED = TRUE }` | Listing 3에서 거부 | — | `CKR_ATTRIBUTE_READ_ONLY` |
 | `{ CKA_LABEL = "x" }` | 검사할 `CKA_TRUSTED` 없음 | `CKA_TRUSTED = TRUE` (상속) | **trusted copy 생성** |
+</div>
 
 `CKA_TRUSTED`를 template로 **직접 설정하는** 경로는 막혀 있다. 하지만 이 속성을 **생략하면** ① `TEE_MemMove`가 원본의 값을 그대로 복제하고, ② `modify_attributes_list()`는 template에 있는 속성만 덮어쓴다. ③에서는 아무것도 검사하지 않는다.
 
-요약하면 이 문제는 검증 대상(`head`)과 생성 대상(`head_new`)이 서로 다른 **validation target mismatch**다. 개별 검사 함수가 잘못 구현된 것이 아니라, 객체 생성 경로에 필요한 authorization이 빠진 inconsistent enforcement 문제다.
+요약하자면 이 취약점은 검증 대상(`head`)과 생성 대상(`head_new`)이 서로 다른 **validation target mismatch**다. 개별 검사 함수가 잘못 구현된 것이 아니라, 객체 생성 경로에 필요한 authorization이 빠진 inconsistent enforcement 문제다.
 
 ### 3.3. Preconditions
 
@@ -254,33 +251,17 @@ enum pkcs11_rc check_created_attrs_against_token(struct pkcs11_session *session,
 
 패치는 누락된 SO check를 추가하는 데 그치지 않고, 복사 연산의 **authorization target을 재정의**한다.
 
+<div align="center" markdown="1">
 | | Before | After |
 |---|---|---|
 | Validation target | Source object (`obj->attributes`) | Destination object (`head_new`) |
 | SO authorization (`CKA_TRUSTED`) | Missing | Enforced |
 | Persistent object policy (`CKA_TOKEN`) | 원본이 token object인가 | 사본이 token object인가 |
+</div>
 
 기존 RO session 검사는 **원본**의 `CKA_TOKEN`을 기준으로 했다. 패치 후에는 `check_created_attrs_against_token()`이 **사본**의 `CKA_TOKEN`을 같은 정책으로 검사하므로 기존 검사는 중복이 되어 제거되었다. 결과적으로 복사 경로는 다른 생성 경로와 같은 authorization policy를 적용받는다.
 
 제보 시에는 `create_object()` 직전에 같은 검사를 추가하는 수정을 제안했다. 메인테이너는 이를 `set_check_value_attr()` 앞에 배치하고 중복 검사를 정리했다. 결함은 복사 기능을 도입한 `bc09507c8641`("Add support for copying objects", 3.13.0)부터 존재했다.
-
-## 7. Disclosure Timeline
-
-| Date | Event |
-|---|---|
-| 2026-08-25 | Report (PoC, fix patch 포함) |
-| 2026-11-03 | Security issue / severity confirmed |
-| 2026-12-11 | Fix and advisory published |
-
-검토와 패치를 진행해 준 OP-TEE 메인테이너 Etienne Carriere와 리뷰어 Rouven Czerwinski께 감사드린다.
-
-## 8. Conclusion
-
-복사, 상속, 병합처럼 기존 데이터에서 새 상태를 만드는 연산에서는 입력 검증과 최종 상태 검증을 구분해야 한다. 또 하나의 invariant가 깨지면, 그것을 전제로 한 다른 보안 메커니즘(`CKA_WRAP_WITH_TRUSTED`)까지 함께 무력화된다.
-
-> Validating an attribute modification is not equivalent to authorizing the final object state.
-
-다음 글에서는 PKCS#11을 벗어나, NS virtualization 구성의 OP-TEE core에서 발생한 [`virt_next_guest()` 반복자 버그]({% post_url 2026-12-30-optee-vuln-virt-next-guest %})를 다룬다.
 
 ## References
 

@@ -13,6 +13,7 @@ toc_sticky: true
 
 ## 1. Vulnerability Overview
 
+<div align="center" markdown="1">
 | Item | Description |
 |---|---|
 | Advisory | [GHSA-j8x4-j3vr-765p](https://github.com/OP-TEE/optee_os/security/advisories/GHSA-j8x4-j3vr-765p) |
@@ -21,6 +22,7 @@ toc_sticky: true
 | CWE | CWE-862 Missing Authorization, CWE-285 Improper Authorization |
 | CVSS v3.1 | 3.3 Low — `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:N` |
 | Affected / Fixed | 3.12.0 – 4.11.x / 4.12.0 |
+</div>
 
 ## 2. Technical Background
 
@@ -219,16 +221,6 @@ rv = C_CreateObject(s, cre, 4, &ho);				/* control */
 *Listing 6. Fix.*
 
 `entry_generate_key_pair()`와 동일한 위치에 누락된 검사를 추가한 것으로, 제보 시 제안한 수정과 같다. 패치 후 Listing 5의 probe는 control과 동일하게 `0x101`을 반환한다. Fixes 태그는 메인테이너 판단에 따라 `fa247a2a296e`로 지정되었다.
-
-## 7. Disclosure Timeline
-
-| Date | Event |
-|---|---|
-| 2026-08-26 | Report (PoC, fix patch 포함) |
-| 2026-10-20 | Security issue / severity confirmed |
-| 2026-11-26 | Fix and advisory published |
-
-검토와 패치를 진행해 준 OP-TEE 메인테이너 Etienne Carriere와 리뷰어 Rouven Czerwinski께 감사드린다.
 
 ## References
 

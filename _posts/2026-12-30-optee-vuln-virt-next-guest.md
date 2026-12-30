@@ -11,14 +11,9 @@ toc_label: "목차"
 toc_sticky: true
 ---
 
-OP-TEE의 NS virtualization 구현에서 guest partition iterator `virt_next_guest()`의 skip loop가 cursor `ret`이 아니라 입력 인자 `prtn`을 전진시키는 결함을 확인했다. 이 loop는 teardown 중인 partition(`shutting_down`)을 만났을 때만 실행된다. 그 순간 S-EL1 NULL dereference(core panic)가 일어나거나, `prtn_list_lock`을 쥔 채 exception이 mask된 무한 루프에 빠진다. 후자는 Secure World 전체 hang으로 이어진다. 두 경우 모두 Normal World hypervisor가 표준 FF-A 호출만으로 유발할 수 있고, TA는 관여하지 않는다.
-
-이 취약점은 OP-TEE 4.12.0에서 수정되었다. 
-
-> 코드는 OP-TEE 4.11.0 기준이다. 이 부분은 제보 시점의 master(`a986ad0bf`)와 같다.
-
 ## 1. Vulnerability Overview
 
+<div align="center" markdown="1">
 | Item | Description |
 |---|---|
 | Advisory | [GHSA-hqjh-rj5q-8vxx](https://github.com/OP-TEE/optee_os/security/advisories/GHSA-hqjh-rj5q-8vxx) |
@@ -27,6 +22,7 @@ OP-TEE의 NS virtualization 구현에서 guest partition iterator `virt_next_gue
 | CWE | CWE-476 NULL Pointer Dereference, CWE-835 Infinite Loop |
 | CVSS v3.1 | 5.6 Medium — `AV:L/AC:H/PR:L/UI:N/S:C/C:N/I:N/A:H` |
 | Affected / Fixed | 4.3.0 – 4.11.x / 4.12.0 |
+</div>
 
 ## 2. Technical Background
 
@@ -82,7 +78,9 @@ void virt_put_guest(struct guest_partition *prtn)
 ```
 *Listing 2. Two-phase partition teardown.*
 
-다른 CPU가 해당 partition의 reference를 쥐고 있으면 (3)은 그 reference가 반납될 때까지 미뤄진다. 따라서 "`shutting_down`이면서 리스트에 연결된 노드"는 refcount 설계가 의도적으로 만드는 **정상 transient state**다. 리스트를 순회하는 코드는 이런 노드를 반드시 건너뛰어야 한다. 예를 들어 `find_guest_by_id_unlocked()`는 `LIST_FOREACH` 안에서 `!prtn->shutting_down` 조건으로 이를 올바르게 처리한다.
+다른 CPU가 해당 partition의 reference를 점유하고 있으면 (3)은 그 reference가 return 될 때까지 미뤄진다. 따라서 "`shutting_down`이면서 리스트에 연결된 노드"는 refcount 설계가 의도적으로 만드는 **정상 transient state**다. 
+
+리스트를 순회하는 코드는 이런 노드를 반드시 건너뛰어야 한다. 예를 들어 `find_guest_by_id_unlocked()`는 `LIST_FOREACH` 안에서 `!prtn->shutting_down` 조건으로 이를 올바르게 처리한다.
 
 ### 2.3. `prtn_list_lock` Masks All Exceptions
 
@@ -130,7 +128,9 @@ struct guest_partition *virt_next_guest(struct guest_partition *prtn)
 ```
 *Listing 4. Vulnerable iterator.*
 
-이 iterator는 reference를 넘겨주는 방식으로 동작한다. 다음 노드의 reference를 얻은 뒤 이전 노드(`prtn`)의 reference를 반납한다. 문제는 skip loop 본문이 loop 안에서 변하지 않는 `prtn`을 읽는다는 점이다. `LIST_NEXT(elm, field)`는 `(elm)->field.le_next`로 정의되어 있으므로, 이 본문은 매 반복 같은 값을 계산한다. 결과는 `prtn` 값에 따라 둘로 갈린다(Figure 1).
+이 iterator는 reference를 넘겨주는 방식으로 동작한다. 다음 노드의 reference를 얻은 뒤 이전 노드(`prtn`)의 reference를 return한다. 
+
+문제는 skip loop 본문이 loop 안에서 변하지 않는 `prtn`을 읽는다는 점이다. `LIST_NEXT(elm, field)`는 `(elm)->field.le_next`로 정의되어 있으므로, 이 본문은 매 반복 같은 값을 계산한다. 결과는 `prtn` 값에 따라 둘로 갈린다. (Figure 1).
 
 ![virt_next_guest() skip 루프의 두 가지 실패 — Case A는 prtn이 NULL일 때 LIST_NEXT(NULL)로 주소 0을 읽어 panic, Case B는 LIST_NEXT(prtn)이 항상 같은 shutting_down 노드를 돌려줘 락을 쥔 채 무한 루프](/assets/images/optee-virt-next-guest-cases.svg){: .align-center .diagram}
 *Figure 1. Two failure modes of the skip loop.*
@@ -167,7 +167,9 @@ static void handle_notification_info_get(struct thread_smc_1_2_regs *args)
 ```
 *Listing 5. Caller: dispatched for `FFA_NOTIFICATION_INFO_GET_32/64`.*
 
-`FFA_NOTIFICATION_INFO_GET`과 `VM_DESTROYED`는 모두 Normal World hypervisor가 보낼 수 있다. 트리거에 필요한 조건은 Figure 2와 같다. 게스트 X의 호출이 다른 CPU에서 처리 중이어서 X의 reference가 남아 있는 동안 `VM_DESTROYED(X)`를 보내면, X는 `shutting_down` 상태로 리스트에 남는다. 이 window 안에 `FFA_NOTIFICATION_INFO_GET`의 순회가 X에 도달하면 Case A 또는 Case B가 발생한다.
+`FFA_NOTIFICATION_INFO_GET`과 `VM_DESTROYED`는 모두 Normal World hypervisor가 보낼 수 있다. 트리거에 필요한 조건은 Figure 2와 같다. 게스트 X의 호출이 다른 CPU에서 처리 중이어서 X의 reference가 남아 있는 동안 `VM_DESTROYED(X)`를 보내면, X는 `shutting_down` 상태로 리스트에 남는다. 
+
+이 window 안에 `FFA_NOTIFICATION_INFO_GET`의 순회가 X에 도달하면 Case A 또는 Case B가 발생한다.
 
 ![트리거 조건 — CPU1이 게스트 X의 참조를 쥔 동안 CPU0의 VM_DESTROYED로 X가 shutting_down 상태로 남고, CPU2의 INFO_GET 순회가 X에 닿으면 panic 또는 락 보유 무한 루프가 되어 다른 CPU의 Secure World 진입까지 멈춘다](/assets/images/optee-virt-next-guest-trigger.svg){: .align-center .diagram}
 *Figure 2. Trigger window: teardown racing with the FF-A partition walk.*
@@ -236,21 +238,6 @@ $ ./poc_f2 B
 cursor를 전진시키면 `shutting_down` 노드를 차례로 건너뛰어 다음 live 노드나 `NULL`에 도달하므로 loop가 반드시 종료된다. advisory가 수락된 뒤 이 패치를 직접 작성해 advisory private fork에 PR로 제출했고, Jens Wiklander와 Jerome Forissier의 리뷰를 거쳐 반영되었다.
 
 결함은 partition iteration을 도입한 `a951eb5fd0d6`("core: virt: support iterating over partitions")에서 들어왔다. `virt_next_guest()`는 4.2.0에는 존재하지 않으며, 4.3.0부터 4.11.0까지 모든 릴리스에 같은 코드가 남아 있었다.
-
-## 7. Disclosure Timeline
-
-| Date | Event |
-|---|---|
-| 2026-09-16 | Report (logic PoC, fix 포함) |
-| 2026-10-05 | Security issue / severity confirmed |
-| 2026-10-08 | Fix reviewed |
-| 2026-12-16 | Fix and advisory published |
-
-패치를 다듬고 리뷰해 준 OP-TEE 메인테이너 Jens Wiklander와 Jerome Forissier께 감사드린다.
-
-## 8. Conclusion
-
-refcount 기반 teardown은 "제거 표시가 되었지만 아직 연결된" transient state를 의도적으로 만든다. 이 상태를 처리하는 코드는 평소에 실행되지 않아 테스트로 드러나기 어렵다. 그런데 그 코드가 전역 spinlock 안에 있으면, 한 줄짜리 결함의 영향 범위가 lock을 공유하는 모든 경로, 즉 Secure World 전체로 확장된다.
 
 ## References
 
