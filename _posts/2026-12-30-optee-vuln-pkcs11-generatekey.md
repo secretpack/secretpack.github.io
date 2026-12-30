@@ -14,6 +14,7 @@ toc_sticky: true
 ## 1. Vulnerability Overview
 
 <div align="center" markdown="1">
+
 | Item | Description |
 |---|---|
 | Advisory | [GHSA-j8x4-j3vr-765p](https://github.com/OP-TEE/optee_os/security/advisories/GHSA-j8x4-j3vr-765p) |
@@ -22,6 +23,7 @@ toc_sticky: true
 | CWE | CWE-862 Missing Authorization, CWE-285 Improper Authorization |
 | CVSS v3.1 | 3.3 Low — `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:N` |
 | Affected / Fixed | 3.12.0 – 4.11.x / 4.12.0 |
+
 </div>
 
 ## 2. Technical Background

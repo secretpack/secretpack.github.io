@@ -14,6 +14,7 @@ toc_sticky: true
 ## 1. Vulnerability Overview
 
 <div align="center" markdown="1">
+
 | Item | Description |
 |---|---|
 | Advisory | [GHSA-hqjh-rj5q-8vxx](https://github.com/OP-TEE/optee_os/security/advisories/GHSA-hqjh-rj5q-8vxx) |
@@ -22,6 +23,7 @@ toc_sticky: true
 | CWE | CWE-476 NULL Pointer Dereference, CWE-835 Infinite Loop |
 | CVSS v3.1 | 5.6 Medium — `AV:L/AC:H/PR:L/UI:N/S:C/C:N/I:N/A:H` |
 | Affected / Fixed | 4.3.0 – 4.11.x / 4.12.0 |
+
 </div>
 
 ## 2. Technical Background

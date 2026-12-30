@@ -14,6 +14,7 @@ toc_sticky: true
 ## 1. Vulnerability Overview
 
 <div align="center" markdown="1">
+
 | Item | Description |
 |---|---|
 | Advisory | [GHSA-r36p-794x-62m8](https://github.com/OP-TEE/optee_os/security/advisories/GHSA-r36p-794x-62m8) |
@@ -22,6 +23,7 @@ toc_sticky: true
 | CWE | CWE-269 Improper Privilege Management, CWE-284 Improper Access Control |
 | CVSS v3.1 | 4.4 Medium — `AV:L/AC:L/PR:L/UI:N/S:U/C:L/I:L/A:N` |
 | Affected / Fixed | 3.13.0 – 4.11.x / 4.12.0 |
+
 </div>
 
 ## 2. Technical Background
@@ -157,10 +159,12 @@ Listing 2는 **최종 상태**의 객체를 현재 session에서 생성 가능�
 따라서 결과는 template에 `CKA_TRUSTED`를 넣었는지에 따라 나뉜다.
 
 <div align="center" markdown="1">
+
 | Caller template | Modification check | `head_new` | Result |
 |---|---|---|---|
 | `{ CKA_TRUSTED = TRUE }` | Listing 3에서 거부 | — | `CKR_ATTRIBUTE_READ_ONLY` |
 | `{ CKA_LABEL = "x" }` | 검사할 `CKA_TRUSTED` 없음 | `CKA_TRUSTED = TRUE` (상속) | **trusted copy 생성** |
+
 </div>
 
 `CKA_TRUSTED`를 template로 **직접 설정하는** 경로는 막혀 있다. 하지만 이 속성을 **생략하면** ① `TEE_MemMove`가 원본의 값을 그대로 복제하고, ② `modify_attributes_list()`는 template에 있는 속성만 덮어쓴다. ③에서는 아무것도 검사하지 않는다.
@@ -252,11 +256,13 @@ Listing 2는 **최종 상태**의 객체를 현재 session에서 생성 가능�
 패치는 누락된 SO check를 추가하는 데 그치지 않고, 복사 연산의 **authorization target을 재정의**한다.
 
 <div align="center" markdown="1">
+
 | | Before | After |
 |---|---|---|
 | Validation target | Source object (`obj->attributes`) | Destination object (`head_new`) |
 | SO authorization (`CKA_TRUSTED`) | Missing | Enforced |
 | Persistent object policy (`CKA_TOKEN`) | 원본이 token object인가 | 사본이 token object인가 |
+
 </div>
 
 기존 RO session 검사는 **원본**의 `CKA_TOKEN`을 기준으로 했다. 패치 후에는 `check_created_attrs_against_token()`이 **사본**의 `CKA_TOKEN`을 같은 정책으로 검사하므로 기존 검사는 중복이 되어 제거되었다. 결과적으로 복사 경로는 다른 생성 경로와 같은 authorization policy를 적용받는다.
