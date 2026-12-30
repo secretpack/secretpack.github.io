@@ -87,7 +87,7 @@ Listing 2는 **최종 상태**의 객체를 현재 session에서 생성 가능�
 ### 3.1. Copy Path Data Flow
 
 `C_CreateObject`, `C_GenerateKey`, `C_GenerateKeyPair`, `C_DeriveKey`, `C_UnwrapKey`는 모두 `create_object()` 직전에 Listing 2를 최종 속성 집합에 적용한다. 
-> 단 `C_CopyObject`만 예외 ([PKCS#11 C_CopyObject CKA TRUSTED SO-only Check Bypass]({% post_url 2026-12-30-optee-vuln-pkcs11-generatekey %}) 포스팅의 Figure 1 참고)  
+> 단 `C_CopyObject`만 예외 ([PKCS#11 C_GenerateKey Login Check Bypass]({% post_url 2026-12-30-optee-vuln-pkcs11-generatekey %}) 포스팅의 Figure 1 참고)  
 
 복사 경로의 데이터 흐름은 Figure 1과 같다.
 
